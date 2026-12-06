@@ -1,0 +1,51 @@
+import json
+import sys
+from dataclasses import dataclass
+from math import prod
+from pathlib import Path
+
+FORMATS = {"F32": ("f", 4), "I32": ("i", 4)}
+MAX_HEADER_BYTES = 100_000_000
+
+
+@dataclass(slots=True)
+class Tensor:
+    dtype: str
+    shape: tuple[int, ...]
+    values: memoryview
+
+
+def load_tensors(path: Path | str) -> dict[str, Tensor]:
+    if sys.byteorder != "little":
+        raise ValueError("The safetensors loader requires a little-endian CPU")
+    with Path(path).open("rb") as source:
+        prefix = source.read(8)
+        if len(prefix) != 8:
+            raise ValueError("Missing safetensors header length")
+        header_size = int.from_bytes(prefix, "little")
+        if not 2 <= header_size <= MAX_HEADER_BYTES:
+            raise ValueError("Invalid safetensors header length")
+        raw_header = source.read(header_size)
+        if len(raw_header) != header_size:
+            raise ValueError("Truncated safetensors header")
+        header = json.loads(raw_header)
+        if not isinstance(header, dict):
+            raise ValueError("The safetensors header must be a JSON object")
+        data = memoryview(source.read())
+
+    tensors = {}
+    for name, description in header.items():
+        if name == "__metadata__":
+            continue
+        dtype = description["dtype"]
+        if dtype not in FORMATS:
+            raise ValueError(f"Unsupported dtype {dtype} for tensor {name}")
+        code, item_size = FORMATS[dtype]
+        shape = tuple(description["shape"])
+        start, end = description["data_offsets"]
+        if any(type(size) is not int or size < 0 for size in shape):
+            raise ValueError(f"Invalid shape for tensor {name}")
+        if not 0 <= start <= end <= len(data) or end - start != prod(shape) * item_size:
+            raise ValueError(f"Invalid data offsets for tensor {name}")
+        tensors[name] = Tensor(dtype, shape, data[start:end].cast(code))
+    return tensors
