@@ -1,4 +1,4 @@
-from math import exp, fsum, sumprod
+from math import exp, fsum, sqrt, sumprod
 
 from app.tensors import Tensor
 
@@ -18,3 +18,24 @@ def softmax(scores: list[float]) -> list[float]:
     weights = [exp(score - maximum) for score in scores]
     total = fsum(weights)
     return [value / total for value in weights]
+
+
+def layer_norm(rows: Matrix, weight: Tensor, bias: Tensor) -> Matrix:
+    normalized = []
+    for row in rows:
+        mean = fsum(row) / len(row)
+        centered = [value - mean for value in row]
+        variance = sumprod(centered, centered) / len(row)
+        standard_deviation = sqrt(variance + 1e-5)
+        normalized.append([
+            (value / standard_deviation) * scale + offset
+            for value, scale, offset in zip(centered, weight.values, bias.values, strict=True)
+        ])
+    return normalized
+
+
+def add_rows(left: Matrix, right: Matrix) -> Matrix:
+    return [
+        [first + second for first, second in zip(x, y, strict=True)]
+        for x, y in zip(left, right, strict=True)
+    ]

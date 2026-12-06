@@ -3,6 +3,7 @@ import json
 from pathlib import Path
 
 from app.attention import attention
+from app.block import block
 from app.config import ModelConfig
 from app.embedding import embed
 from app.tensors import load_tensors
@@ -35,6 +36,20 @@ def run_attention(args):
     return attention(read_json(args.input), load_tensors(args.model), config, args.layer)
 
 
+def run_block(args):
+    config = ModelConfig.from_dict(read_json(args.config))
+    return block(read_json(args.input), load_tensors(args.model), config, args.layer)
+
+
+def add_layer_command(commands, name, help_text, run):
+    command = commands.add_parser(name, help=help_text)
+    command.add_argument("model", type=Path)
+    command.add_argument("config", type=Path)
+    command.add_argument("layer", type=int)
+    command.add_argument("input", type=Path)
+    command.set_defaults(run=run)
+
+
 def main():
     parser = argparse.ArgumentParser(description="Run a small GPT-2 inference engine")
     commands = parser.add_subparsers(required=True)
@@ -47,12 +62,8 @@ def main():
     embedding.add_argument("ids", type=Path)
     embedding.set_defaults(run=embed_ids)
 
-    attn = commands.add_parser("attn", help="Run causal attention in one layer")
-    attn.add_argument("model", type=Path)
-    attn.add_argument("config", type=Path)
-    attn.add_argument("layer", type=int)
-    attn.add_argument("input", type=Path)
-    attn.set_defaults(run=run_attention)
+    add_layer_command(commands, "attn", "Run causal attention in one layer", run_attention)
+    add_layer_command(commands, "block", "Run one Transformer block", run_block)
 
     args = parser.parse_args()
     try:
