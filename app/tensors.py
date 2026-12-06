@@ -14,6 +14,13 @@ class Tensor:
     shape: tuple[int, ...]
     values: memoryview
 
+    def row(self, index: int) -> memoryview:
+        row_count, width = self.shape
+        if not 0 <= index < row_count:
+            raise ValueError(f"Row {index} is outside a tensor with {row_count} rows")
+        start = index * width
+        return self.values[start:start + width]
+
 
 def load_tensors(path: Path | str) -> dict[str, Tensor]:
     if sys.byteorder != "little":
