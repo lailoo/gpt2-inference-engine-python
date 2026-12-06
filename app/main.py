@@ -9,7 +9,7 @@ from app.config import ModelConfig
 from app.embedding import embed
 from app.generation import generate
 from app.model import GPT2
-from app.tensors import load_tensors
+from app.tensors import load_gpt2_tensors, load_tensors
 
 
 def read_json(path):
@@ -31,21 +31,24 @@ def inspect_model(args):
 
 
 def embed_ids(args):
-    return embed(load_tensors(args.model), read_json(args.ids))
+    return embed(load_gpt2_tensors(args.model), read_json(args.ids))
 
 
 def run_attention(args):
     config = ModelConfig.from_dict(read_json(args.config))
-    return attention(read_json(args.input), load_tensors(args.model), config, args.layer)
+    tensors = load_gpt2_tensors(args.model)
+    return attention(read_json(args.input), tensors, config, args.layer)
 
 
 def run_block(args):
     config = ModelConfig.from_dict(read_json(args.config))
-    return block(read_json(args.input), load_tensors(args.model), config, args.layer)
+    tensors = load_gpt2_tensors(args.model)
+    return block(read_json(args.input), tensors, config, args.layer)
 
 
 def load_model(args):
-    return GPT2(load_tensors(args.model), ModelConfig.from_dict(read_json(args.config)))
+    config = ModelConfig.from_dict(read_json(args.config))
+    return GPT2(load_gpt2_tensors(args.model), config)
 
 
 def score_tokens(args):

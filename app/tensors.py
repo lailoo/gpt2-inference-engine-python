@@ -71,3 +71,13 @@ def load_tensors(path: Path | str) -> dict[str, Tensor]:
             raise ValueError(f"Invalid data offsets for tensor {name}")
         tensors[name] = Tensor(dtype, shape, data[start:end].cast(code))
     return tensors
+
+
+def load_gpt2_tensors(path: Path | str) -> dict[str, Tensor]:
+    tensors = {}
+    for original, tensor in load_tensors(path).items():
+        name = original.removeprefix("transformer.")
+        if name in tensors:
+            raise ValueError(f"Duplicate GPT-2 tensor name: {name}")
+        tensors[name] = tensor
+    return tensors
