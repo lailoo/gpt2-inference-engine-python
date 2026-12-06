@@ -1,5 +1,6 @@
 import argparse
 import json
+import sys
 from pathlib import Path
 
 from app.attention import attention
@@ -53,7 +54,12 @@ def score_tokens(args):
 
 def generate_tokens(args):
     settings = read_json(args.tokens)
-    return generate(load_model(args), read_json(args.ids), settings["count"])
+    return generate(
+        load_model(args), read_json(args.ids), settings["count"],
+        temperature=settings.get("temperature"),
+        top_p=settings.get("top_p", 1.0),
+        draws=(float(line) for line in sys.stdin),
+    )
 
 
 def add_sequence_command(commands, name, help_text, run):
