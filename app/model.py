@@ -1,6 +1,7 @@
 from dataclasses import dataclass
 from math import sumprod
 
+from app.attention import HeadCache
 from app.block import block
 from app.config import ModelConfig
 from app.embedding import embed
@@ -13,10 +14,23 @@ class GPT2:
     tensors: dict[str, Tensor]
     config: ModelConfig
 
-    def forward(self, ids: list[int]) -> Matrix:
-        rows = embed(self.tensors, ids)
+    def new_cache(self) -> list[list[HeadCache]]:
+        return [
+            [HeadCache() for _ in range(self.config.n_head)]
+            for _ in range(self.config.n_layer)
+        ]
+
+    def forward(
+        self,
+        ids: list[int],
+        *,
+        start_position: int = 0,
+        cache: list[list[HeadCache]] | None = None,
+    ) -> Matrix:
+        rows = embed(self.tensors, ids, start_position)
         for layer in range(self.config.n_layer):
-            rows = block(rows, self.tensors, self.config, layer)
+            layer_cache = cache[layer] if cache is not None else None
+            rows = block(rows, self.tensors, self.config, layer, layer_cache)
         return rows
 
     def project(self, hidden: list[float]) -> list[float]:

@@ -68,11 +68,15 @@ def generate(
         if not 0 < top_p <= 1:
             raise ValueError("top_p must be in (0, 1]")
 
-    sequence = list(prompt)
+    cache = model.new_cache()
+    hidden = model.forward(prompt, cache=cache)[-1]
     generated = []
-    for _ in range(count):
-        scores = model.logits(sequence)
+    for step in range(count):
+        scores = model.project(hidden)
         token = select_token(scores, temperature, top_p, draws)
-        sequence.append(token)
         generated.append(token)
+        if step + 1 < count:
+            hidden = model.forward(
+                [token], start_position=len(prompt) + step, cache=cache
+            )[-1]
     return generated
