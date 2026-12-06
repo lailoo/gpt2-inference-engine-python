@@ -1,8 +1,9 @@
-from math import exp, fsum, sqrt, sumprod
+from math import exp, fsum, pi, sqrt, sumprod, tanh
 
 from app.tensors import Tensor
 
 Matrix = list[list[float]]
+GELU_SCALE = sqrt(2.0 / pi)
 
 
 def linear(rows: Matrix, weight: Tensor, bias: Tensor) -> Matrix:
@@ -39,3 +40,7 @@ def add_rows(left: Matrix, right: Matrix) -> Matrix:
         [first + second for first, second in zip(x, y, strict=True)]
         for x, y in zip(left, right, strict=True)
     ]
+
+
+def gelu(value: float) -> float:
+    return 0.5 * value * (1.0 + tanh(GELU_SCALE * (value + 0.044715 * value**3)))
