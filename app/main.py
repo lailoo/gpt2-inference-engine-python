@@ -2,6 +2,8 @@ import argparse
 import json
 from pathlib import Path
 
+from app.attention import attention
+from app.config import ModelConfig
 from app.embedding import embed
 from app.tensors import load_tensors
 
@@ -28,6 +30,11 @@ def embed_ids(args):
     return embed(load_tensors(args.model), read_json(args.ids))
 
 
+def run_attention(args):
+    config = ModelConfig.from_dict(read_json(args.config))
+    return attention(read_json(args.input), load_tensors(args.model), config, args.layer)
+
+
 def main():
     parser = argparse.ArgumentParser(description="Run a small GPT-2 inference engine")
     commands = parser.add_subparsers(required=True)
@@ -39,6 +46,13 @@ def main():
     embedding.add_argument("model", type=Path)
     embedding.add_argument("ids", type=Path)
     embedding.set_defaults(run=embed_ids)
+
+    attn = commands.add_parser("attn", help="Run causal attention in one layer")
+    attn.add_argument("model", type=Path)
+    attn.add_argument("config", type=Path)
+    attn.add_argument("layer", type=int)
+    attn.add_argument("input", type=Path)
+    attn.set_defaults(run=run_attention)
 
     args = parser.parse_args()
     try:

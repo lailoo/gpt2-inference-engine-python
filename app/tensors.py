@@ -1,6 +1,8 @@
 import json
 import sys
-from dataclasses import dataclass
+from array import array
+from dataclasses import dataclass, field
+from itertools import chain
 from math import prod
 from pathlib import Path
 
@@ -13,6 +15,7 @@ class Tensor:
     dtype: str
     shape: tuple[int, ...]
     values: memoryview
+    _columns: tuple[memoryview, ...] | None = field(default=None, init=False, repr=False)
 
     def row(self, index: int) -> memoryview:
         row_count, width = self.shape
@@ -20,6 +23,18 @@ class Tensor:
             raise ValueError(f"Row {index} is outside a tensor with {row_count} rows")
         start = index * width
         return self.values[start:start + width]
+
+    def columns(self) -> tuple[memoryview, ...]:
+        if self._columns is None:
+            height, width = self.shape
+            rows = (self.row(index) for index in range(height))
+            # Keep the transposed weights packed instead of caching Python floats.
+            packed = array(self.values.format, chain.from_iterable(zip(*rows)))
+            view = memoryview(packed).toreadonly()
+            self._columns = tuple(
+                view[index * height:(index + 1) * height] for index in range(width)
+            )
+        return self._columns
 
 
 def load_tensors(path: Path | str) -> dict[str, Tensor]:
