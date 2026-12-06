@@ -6,6 +6,7 @@ from app.attention import attention
 from app.block import block
 from app.config import ModelConfig
 from app.embedding import embed
+from app.generation import generate
 from app.model import GPT2
 from app.tensors import load_tensors
 
@@ -50,6 +51,20 @@ def score_tokens(args):
     return load_model(args).logits(read_json(args.ids))
 
 
+def generate_tokens(args):
+    settings = read_json(args.tokens)
+    return generate(load_model(args), read_json(args.ids), settings["count"])
+
+
+def add_sequence_command(commands, name, help_text, run):
+    command = commands.add_parser(name, help=help_text)
+    command.add_argument("model", type=Path)
+    command.add_argument("config", type=Path)
+    command.add_argument("ids", type=Path)
+    command.set_defaults(run=run)
+    return command
+
+
 def add_layer_command(commands, name, help_text, run):
     command = commands.add_parser(name, help=help_text)
     command.add_argument("model", type=Path)
@@ -74,11 +89,9 @@ def main():
     add_layer_command(commands, "attn", "Run causal attention in one layer", run_attention)
     add_layer_command(commands, "block", "Run one Transformer block", run_block)
 
-    logits = commands.add_parser("logits", help="Score the vocabulary at the last position")
-    logits.add_argument("model", type=Path)
-    logits.add_argument("config", type=Path)
-    logits.add_argument("ids", type=Path)
-    logits.set_defaults(run=score_tokens)
+    add_sequence_command(commands, "logits", "Score the vocabulary", score_tokens)
+    generation = add_sequence_command(commands, "generate", "Generate token IDs", generate_tokens)
+    generation.add_argument("tokens", type=Path)
 
     args = parser.parse_args()
     try:
